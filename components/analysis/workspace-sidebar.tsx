@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import Image from "next/image";
 
 const NAV_ITEMS = [
   { active: true, href: "/analysis", icon: Sparkles, label: "New Analysis" },
@@ -35,14 +36,15 @@ const NAV_ITEMS = [
 export function WorkspaceSidebar() {
   return (
     <aside className="hidden w-56 shrink-0 flex-col gap-1 border-border/50 border-r bg-sidebar px-3 py-4 md:flex">
-      <Link className="mb-4 flex items-center gap-2 px-2" href="/">
-        <span className="flex size-6 items-center justify-center rounded-full bg-gradient-brand font-semibold text-primary-foreground text-xs">
-          D
-        </span>
-        <span className="font-semibold text-sidebar-foreground text-sm">
-          DeployBuddy
-        </span>
-      </Link>
+     <Link className="mb-4 flex items-center px-2" href="/">
+  <img 
+    src="/images/logo.png" 
+    alt="DeployBuddy Logo" 
+    width="180" 
+    height="40" 
+    style={{ objectFit: 'contain' }}
+  />
+</Link>
 
       {NAV_ITEMS.map((item) => (
         <Link

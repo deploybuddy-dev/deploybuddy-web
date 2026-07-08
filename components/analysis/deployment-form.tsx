@@ -1,144 +1,109 @@
 "use client";
 
-import { ArrowRight, DollarSign, Github, Globe } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-
-const DETECTED_STACK = ["Next.js", "Golang", "PostgreSQL", "Tailwind", "Prisma"];
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Github, Target, DollarSign, Server, Layers } from "lucide-react";
 
 const SERVICE_TYPES = [
-  { label: "Fullstack App", value: "fullstack" },
-  { label: "API / Backend", value: "api" },
-  { label: "Static Site", value: "static" },
-  { label: "Microservice", value: "microservice" },
+  { label: "Frontend Application", value: "frontend" },
+  { label: "Backend API", value: "backend" },
+  { label: "Fullstack Architecture", value: "fullstack" },
 ];
 
-const TARGET_LOCATIONS = [
-  { label: "Southeast Asia", value: "sea" },
-  { label: "Singapore", value: "singapore" },
-  { label: "US East", value: "us-east" },
-  { label: "Europe", value: "europe" },
-];
-
-export function DeploymentForm() {
-  const [repoUrl, setRepoUrl] = useState("");
-  const [serviceType, setServiceType] = useState(SERVICE_TYPES[0].value);
-  const [targetLocation, setTargetLocation] = useState(
-    TARGET_LOCATIONS[0].value
-  );
+export function DeploymentForm({ mode = "recommender" }: { mode?: string }) {
+  const [region, setRegion] = useState("");
   const [budget, setBudget] = useState("");
+  const [repoUrl, setRepoUrl] = useState("");
+  const [serviceType, setServiceType] = useState("");
 
   return (
-    <div className="flex w-full max-w-md flex-col gap-5 rounded-2xl border border-border/50 bg-card p-6 shadow-[var(--shadow-card)]">
+    <div className="flex w-full max-w-md flex-col gap-6 rounded-2xl border border-white/10 bg-black/40 p-8 shadow-2xl backdrop-blur-xl">
+      {/* Header Section */}
       <div>
-        <Badge className="mb-2" variant="secondary">
-          Quick Setup · Step 1 of 2
+        <Badge className="mb-3 bg-blue-500/10 text-blue-400 hover:bg-blue-500/20 border-blue-500/20" variant="secondary">
+          {mode === "deploying" ? "Direct Deployment" : "Architecture Advisor"}
         </Badge>
-        <h2 className="font-semibold text-foreground text-lg">
-          New Deployment Analysis
+        <h2 className="font-semibold text-foreground text-2xl tracking-tight">
+          {mode === "deploying" ? "Deployment Setup" : "Cloud Recommendation"}
         </h2>
-        <p className="mt-1 text-muted-foreground text-sm">
-          Provide context, then continue with AI Chat.
+        <p className="mt-2 text-muted-foreground text-sm leading-relaxed">
+          {mode === "deploying" 
+            ? "Configure your production pipeline to initiate automated deployment." 
+            : "Define your project requirements to receive an optimized cloud infrastructure plan."}
         </p>
       </div>
 
-      <div className="flex flex-col gap-1.5">
-        <span className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
-          Repository URL
-        </span>
-        <div className="relative">
-          <Github className="-translate-y-1/2 absolute top-1/2 left-3 size-4 text-muted-foreground" />
+      {/* Common Inputs */}
+      <div className="space-y-4">
+        <div className="flex flex-col gap-2">
+          <label className="flex items-center gap-2 font-medium text-muted-foreground text-xs uppercase tracking-wider">
+            <Target className="size-3.5" /> Target Region
+          </label>
           <Input
-            className="pl-9"
-            onChange={(e) => setRepoUrl(e.target.value)}
-            placeholder="github.com/username/project"
-            value={repoUrl}
+            className="bg-black/20 border-white/10 text-white placeholder:text-white/30 focus:border-blue-500/50"
+            onChange={(e) => setRegion(e.target.value)}
+            placeholder="e.g., Singapore, Jakarta"
+            value={region}
           />
         </div>
-      </div>
 
-      <div className="flex flex-col gap-1.5">
-        <span className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
-          Service Type
-        </span>
-        <Select onValueChange={setServiceType} value={serviceType}>
-          <SelectTrigger className="w-full">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {SERVICE_TYPES.map((option) => (
-              <SelectItem key={option.value} value={option.value}>
-                {option.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-
-      <div className="flex flex-col gap-1.5">
-        <span className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
-          Target Location
-        </span>
-        <Select onValueChange={setTargetLocation} value={targetLocation}>
-          <SelectTrigger className="w-full">
-            <Globe className="size-4 text-muted-foreground" />
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {TARGET_LOCATIONS.map((option) => (
-              <SelectItem key={option.value} value={option.value}>
-                {option.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-
-      <div className="flex flex-col gap-1.5">
-        <span className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
-          Monthly Budget (USD)
-        </span>
-        <div className="relative">
-          <DollarSign className="-translate-y-1/2 absolute top-1/2 left-3 size-4 text-muted-foreground" />
+        <div className="flex flex-col gap-2">
+          <label className="flex items-center gap-2 font-medium text-muted-foreground text-xs uppercase tracking-wider">
+            <DollarSign className="size-3.5" /> Monthly Budget (USD)
+          </label>
           <Input
-            className="pl-9"
-            inputMode="numeric"
+            type="number"
+            className="bg-black/20 border-white/10 text-white placeholder:text-white/30 focus:border-blue-500/50"
             onChange={(e) => setBudget(e.target.value)}
-            placeholder="e.g. 30"
+            placeholder="e.g., 20"
             value={budget}
           />
         </div>
+
+        {/* Deploying Specific Inputs */}
+        {mode === "deploying" && (
+          <>
+            <div className="flex flex-col gap-2">
+              <label className="flex items-center gap-2 font-medium text-muted-foreground text-xs uppercase tracking-wider">
+                <Github className="size-3.5" /> Repository URL
+              </label>
+              <Input
+                className="bg-black/20 border-white/10 text-white placeholder:text-white/30 focus:border-blue-500/50 pl-9"
+                onChange={(e) => setRepoUrl(e.target.value)}
+                placeholder="github.com/username/repo"
+                value={repoUrl}
+              />
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <label className="flex items-center gap-2 font-medium text-muted-foreground text-xs uppercase tracking-wider">
+                <Layers className="size-3.5" /> Service Type
+              </label>
+              <Select onValueChange={setServiceType} value={serviceType}>
+                <SelectTrigger className="bg-black/20 border-white/10 text-white focus:border-blue-500/50">
+                  <SelectValue placeholder="Select application type" />
+                </SelectTrigger>
+                <SelectContent className="bg-zinc-900 border-white/10 text-white">
+                  {SERVICE_TYPES.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </>
+        )}
       </div>
 
-      <Button
-        className="w-full bg-gradient-brand text-primary-foreground hover:opacity-90"
-        size="lg"
+      {/* Submit Button */}
+      <button 
+        className="mt-4 w-full rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 py-3.5 text-sm font-semibold text-white shadow-lg shadow-blue-500/20 transition-all hover:scale-[1.02] active:scale-[0.98]"
       >
-        Continue with AI Chat
-        <ArrowRight className="size-4" />
-      </Button>
-
-      <div className="flex flex-col gap-1.5 border-border/50 border-t pt-4">
-        <span className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
-          Detected Stack
-        </span>
-        <div className="flex flex-wrap gap-1.5">
-          {DETECTED_STACK.map((tech) => (
-            <Badge className="font-mono text-[11px]" key={tech} variant="outline">
-              {tech}
-            </Badge>
-          ))}
-        </div>
-      </div>
+        {mode === "deploying" ? "Initiate Deployment" : "Generate Strategy"}
+      </button>
     </div>
   );
 }

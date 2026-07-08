@@ -1,5 +1,5 @@
-import { Hero } from "@/components/landing/hero";
+import { redirect } from "next/navigation";
 
 export default function LandingPage() {
-  return <Hero />;
+  redirect("/chat");
 }
