@@ -25,7 +25,7 @@ import { useAutoResume } from "@/hooks/use-auto-resume";
 import { DEFAULT_CHAT_MODEL } from "@/lib/ai/models";
 import type { Vote } from "@/lib/db/schema";
 import { ChatbotError } from "@/lib/errors";
-import type { ChatMessage } from "@/lib/types";
+import type { ChatMessage, PendingDeployment } from "@/lib/types";
 import { fetcher, fetchWithErrorHandlers, generateUUID } from "@/lib/utils";
 
 type ActiveChatContextValue = {
@@ -39,14 +39,40 @@ type ActiveChatContextValue = {
   addToolApprovalResponse: UseChatHelpers<ChatMessage>["addToolApprovalResponse"];
   input: string;
   setInput: Dispatch<SetStateAction<string>>;
-  visibilityType: VisibilityType;
   isReadonly: boolean;
   isLoading: boolean;
   votes: Vote[] | undefined;
-  currentModelId: string;
-  setCurrentModelId: (id: string) => void;
-  showCreditCardAlert: boolean;
-  setShowCreditCardAlert: Dispatch<SetStateAction<boolean>>;
+  
+  currentMode: string;
+  setCurrentMode: (id: string) => void;
+  
+  // Deployment Form State
+  repoUrl: string;
+  setRepoUrl: Dispatch<SetStateAction<string>>;
+  region: string;
+  setRegion: Dispatch<SetStateAction<string>>;
+  budget: string;
+  setBudget: Dispatch<SetStateAction<string>>;
+  serviceType: string;
+  setServiceType: Dispatch<SetStateAction<string>>;
+  ccu: string;
+  setCcu: Dispatch<SetStateAction<string>>;
+  geography: string;
+  setGeography: Dispatch<SetStateAction<string>>;
+  providerTarget: string;
+  setProviderTarget: Dispatch<SetStateAction<string>>;
+  project: string;
+  setProject: Dispatch<SetStateAction<string>>;
+  deployAfterBlueprint: boolean;
+  setDeployAfterBlueprint: Dispatch<SetStateAction<boolean>>;
+  apiKeysJson: string;
+  setApiKeysJson: Dispatch<SetStateAction<string>>;
+  environmentVariablesJson: string;
+  setEnvironmentVariablesJson: Dispatch<SetStateAction<string>>;
+  dryRun: boolean;
+  setDryRun: Dispatch<SetStateAction<boolean>>;
+  pendingDeployment: PendingDeployment | null;
+  setPendingDeployment: Dispatch<SetStateAction<PendingDeployment | null>>;
 };
 
 const ActiveChatContext = createContext<ActiveChatContextValue | null>(null);
@@ -73,14 +99,56 @@ export function ActiveChatProvider({ children }: { children: ReactNode }) {
 
   const chatId = chatIdFromUrl ?? newChatIdRef.current;
 
-  const [currentModelId, setCurrentModelId] = useState(DEFAULT_CHAT_MODEL);
-  const currentModelIdRef = useRef(currentModelId);
+  const [currentMode, setCurrentMode] = useState("chat");
+  const currentModeRef = useRef(currentMode);
   useEffect(() => {
-    currentModelIdRef.current = currentModelId;
-  }, [currentModelId]);
+    currentModeRef.current = currentMode;
+  }, [currentMode]);
+
+  // Deployment Form State
+  const [repoUrl, setRepoUrl] = useState("");
+  const [region, setRegion] = useState("ap-southeast");
+  const [budget, setBudget] = useState("20");
+  const [serviceType, setServiceType] = useState("fullstack");
+  const [ccu, setCcu] = useState("100");
+  const [geography, setGeography] = useState("Indonesia");
+  const [providerTarget, setProviderTarget] = useState("auto");
+  const [project, setProject] = useState("");
+  const [deployAfterBlueprint, setDeployAfterBlueprint] = useState(false);
+  const [apiKeysJson, setApiKeysJson] = useState("");
+  const [environmentVariablesJson, setEnvironmentVariablesJson] = useState("");
+  const [dryRun, setDryRun] = useState(true);
+  const [pendingDeployment, setPendingDeployment] =
+    useState<PendingDeployment | null>(null);
+  
+  const repoUrlRef = useRef(repoUrl);
+  useEffect(() => { repoUrlRef.current = repoUrl; }, [repoUrl]);
+  const regionRef = useRef(region);
+  useEffect(() => { regionRef.current = region; }, [region]);
+  const budgetRef = useRef(budget);
+  useEffect(() => { budgetRef.current = budget; }, [budget]);
+  const serviceTypeRef = useRef(serviceType);
+  useEffect(() => { serviceTypeRef.current = serviceType; }, [serviceType]);
+  const ccuRef = useRef(ccu);
+  useEffect(() => { ccuRef.current = ccu; }, [ccu]);
+  const geographyRef = useRef(geography);
+  useEffect(() => { geographyRef.current = geography; }, [geography]);
+  const providerTargetRef = useRef(providerTarget);
+  useEffect(() => { providerTargetRef.current = providerTarget; }, [providerTarget]);
+  const projectRef = useRef(project);
+  useEffect(() => { projectRef.current = project; }, [project]);
+  const deployAfterBlueprintRef = useRef(deployAfterBlueprint);
+  useEffect(() => { deployAfterBlueprintRef.current = deployAfterBlueprint; }, [deployAfterBlueprint]);
+  const apiKeysJsonRef = useRef(apiKeysJson);
+  useEffect(() => { apiKeysJsonRef.current = apiKeysJson; }, [apiKeysJson]);
+  const environmentVariablesJsonRef = useRef(environmentVariablesJson);
+  useEffect(() => { environmentVariablesJsonRef.current = environmentVariablesJson; }, [environmentVariablesJson]);
+  const dryRunRef = useRef(dryRun);
+  useEffect(() => { dryRunRef.current = dryRun; }, [dryRun]);
+  const pendingDeploymentRef = useRef(pendingDeployment);
+  useEffect(() => { pendingDeploymentRef.current = pendingDeployment; }, [pendingDeployment]);
 
   const [input, setInput] = useState("");
-  const [showCreditCardAlert, setShowCreditCardAlert] = useState(false);
 
   const { data: chatData, isLoading } = useSWR(
     isNewChat
@@ -144,24 +212,47 @@ export function ActiveChatProvider({ children }: { children: ReactNode }) {
             ...(isToolApprovalContinuation
               ? { messages: request.messages }
               : { message: lastMessage }),
-            selectedChatModel: currentModelIdRef.current,
-            selectedVisibilityType: visibility,
+            mode: currentModeRef.current,
+            repo: repoUrlRef.current,
+            region: regionRef.current,
+            budget: budgetRef.current ? Number(budgetRef.current) : 20,
+            ccu: ccuRef.current ? Number(ccuRef.current) : 100,
+            geography: geographyRef.current,
+            serviceType: serviceTypeRef.current,
+            providerTarget: providerTargetRef.current,
+            project: projectRef.current,
+            deployAfterBlueprint: deployAfterBlueprintRef.current,
+            apiKeysJson: apiKeysJsonRef.current,
+            environmentVariablesJson: environmentVariablesJsonRef.current,
+            dryRun: dryRunRef.current,
+            pendingDeployment: pendingDeploymentRef.current,
             ...request.body,
           },
         };
       },
     }),
     onData: (dataPart) => {
+      if (dataPart.type === "data-pending-deployment") {
+        setPendingDeployment(dataPart.data as PendingDeployment);
+      }
+
+      if (dataPart.type === "data-deployment-completed" && dataPart.data.ok) {
+        setPendingDeployment(null);
+      }
+
       setDataStream((ds) => (ds ? [...ds, dataPart] : []));
     },
     onFinish: () => {
       mutate(unstable_serialize(getChatHistoryPaginationKey));
     },
     onError: (error) => {
-      if (error.message?.includes("AI Gateway requires a valid credit card")) {
-        setShowCreditCardAlert(true);
-      } else if (error instanceof ChatbotError) {
-        toast({ type: "error", description: error.message });
+      if (error instanceof ChatbotError) {
+        const cause =
+          typeof error.cause === "string" && error.cause.trim()
+            ? ` Detail: ${error.cause}`
+            : "";
+
+        toast({ type: "error", description: `${error.message}${cause}` });
       } else {
         toast({
           type: "error",
@@ -199,12 +290,12 @@ export function ActiveChatProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (chatData && !isNewChat) {
-      const cookieModel = document.cookie
+      const cookieMode = document.cookie
         .split("; ")
-        .find((row) => row.startsWith("chat-model="))
+        .find((row) => row.startsWith("chat-mode="))
         ?.split("=")[1];
-      if (cookieModel) {
-        setCurrentModelId(decodeURIComponent(cookieModel));
+      if (cookieMode) {
+        setCurrentMode(decodeURIComponent(cookieMode));
       }
     }
   }, [chatData, isNewChat]);
@@ -256,14 +347,37 @@ export function ActiveChatProvider({ children }: { children: ReactNode }) {
       addToolApprovalResponse,
       input,
       setInput,
-      visibilityType: visibility,
       isReadonly,
       isLoading: !isNewChat && isLoading,
       votes,
-      currentModelId,
-      setCurrentModelId,
-      showCreditCardAlert,
-      setShowCreditCardAlert,
+      currentMode,
+      setCurrentMode,
+      repoUrl,
+      setRepoUrl,
+      region,
+      setRegion,
+      budget,
+      setBudget,
+      serviceType,
+      setServiceType,
+      ccu,
+      setCcu,
+      geography,
+      setGeography,
+      providerTarget,
+      setProviderTarget,
+      project,
+      setProject,
+      deployAfterBlueprint,
+      setDeployAfterBlueprint,
+      apiKeysJson,
+      setApiKeysJson,
+      environmentVariablesJson,
+      setEnvironmentVariablesJson,
+      dryRun,
+      setDryRun,
+      pendingDeployment,
+      setPendingDeployment,
     }),
     [
       chatId,
@@ -275,13 +389,24 @@ export function ActiveChatProvider({ children }: { children: ReactNode }) {
       regenerate,
       addToolApprovalResponse,
       input,
-      visibility,
       isReadonly,
       isNewChat,
       isLoading,
       votes,
-      currentModelId,
-      showCreditCardAlert,
+      currentMode,
+      repoUrl,
+      region,
+      budget,
+      serviceType,
+      ccu,
+      geography,
+      providerTarget,
+      project,
+      deployAfterBlueprint,
+      apiKeysJson,
+      environmentVariablesJson,
+      dryRun,
+      pendingDeployment,
     ]
   );
 

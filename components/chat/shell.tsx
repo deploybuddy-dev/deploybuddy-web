@@ -1,16 +1,7 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { useActiveChat } from "@/hooks/use-active-chat";
 import {
   initialArtifactData,
@@ -25,8 +16,10 @@ import { DataStreamHandler } from "./data-stream-handler";
 import { submitEditedMessage } from "./message-editor";
 import { Messages } from "./messages";
 import { MultimodalInput } from "./multimodal-input";
+import { MvpNoticeDialog } from "./mvp-notice-dialog";
 
 export function ChatShell() {
+  const pathname = usePathname();
   const {
     chatId,
     messages,
@@ -38,20 +31,17 @@ export function ChatShell() {
     addToolApprovalResponse,
     input,
     setInput,
-    visibilityType,
     isReadonly,
     isLoading,
     votes,
-    currentModelId,
-    setCurrentModelId,
-    showCreditCardAlert,
-    setShowCreditCardAlert,
+    currentMode,
   } = useActiveChat();
 
   const [editingMessage, setEditingMessage] = useState<ChatMessage | null>(
     null
   );
   const [attachments, setAttachments] = useState<Attachment[]>([]);
+  const [isMvpNoticeOpen, setIsMvpNoticeOpen] = useState(false);
   const isArtifactVisible = useArtifactSelector((state) => state.isVisible);
   const { setArtifact } = useArtifact();
 
@@ -65,9 +55,15 @@ export function ChatShell() {
       stopRef.current();
       setArtifact(initialArtifactData);
       setEditingMessage(null);
-      setAttachments([]);
     }
   }, [chatId, setArtifact]);
+
+  useEffect(() => {
+    const normalizedPath = pathname.replace(/\/+$/, "");
+    if (normalizedPath.endsWith("/chat")) {
+      setIsMvpNoticeOpen(true);
+    }
+  }, [pathname]);
 
   return (
     <>
@@ -81,7 +77,6 @@ export function ChatShell() {
           <ChatHeader
             chatId={chatId}
             isReadonly={isReadonly}
-            selectedVisibilityType={visibilityType}
           />
 
           <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-background md:rounded-tl-[12px] md:border-t md:border-l md:border-border/40">
@@ -101,7 +96,6 @@ export function ChatShell() {
                 setEditingMessage(msg);
               }}
               regenerate={regenerate}
-              selectedModelId={currentModelId}
               setMessages={setMessages}
               status={status}
               votes={votes}
@@ -110,7 +104,6 @@ export function ChatShell() {
             <div className="sticky bottom-0 z-1 mx-auto flex w-full max-w-4xl gap-2 border-t-0 bg-background px-2 pb-3 md:px-4 md:pb-4">
               {!isReadonly && (
                 <MultimodalInput
-                  attachments={attachments}
                   chatId={chatId}
                   editingMessage={editingMessage}
                   input={input}
@@ -120,9 +113,6 @@ export function ChatShell() {
                     setEditingMessage(null);
                     setInput("");
                   }}
-                  onModelChange={setCurrentModelId}
-                  selectedModelId={currentModelId}
-                  selectedVisibilityType={visibilityType}
                   sendMessage={
                     editingMessage
                       ? async () => {
@@ -138,7 +128,6 @@ export function ChatShell() {
                         }
                       : sendMessage
                   }
-                  setAttachments={setAttachments}
                   setInput={setInput}
                   setMessages={setMessages}
                   status={status}
@@ -151,16 +140,12 @@ export function ChatShell() {
 
         <Artifact
           addToolApprovalResponse={addToolApprovalResponse}
-          attachments={attachments}
           chatId={chatId}
           input={input}
           isReadonly={isReadonly}
           messages={messages}
           regenerate={regenerate}
-          selectedModelId={currentModelId}
-          selectedVisibilityType={visibilityType}
           sendMessage={sendMessage}
-          setAttachments={setAttachments}
           setInput={setInput}
           setMessages={setMessages}
           status={status}
@@ -170,36 +155,10 @@ export function ChatShell() {
       </div>
 
       <DataStreamHandler />
-
-      <AlertDialog
-        onOpenChange={setShowCreditCardAlert}
-        open={showCreditCardAlert}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Activate AI Gateway</AlertDialogTitle>
-            <AlertDialogDescription>
-              This application requires{" "}
-              {process.env.NODE_ENV === "production" ? "the owner" : "you"} to
-              activate Vercel AI Gateway.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                window.open(
-                  "https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai%3Fmodal%3Dadd-credit-card",
-                  "_blank"
-                );
-                window.location.href = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/`;
-              }}
-            >
-              Activate
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <MvpNoticeDialog
+        onOpenChange={setIsMvpNoticeOpen}
+        open={isMvpNoticeOpen}
+      />
     </>
   );
 }

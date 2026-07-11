@@ -11,7 +11,7 @@ export function Hero() {
   return (
     <section className="mx-auto flex max-w-4xl flex-col items-center px-4 py-24 text-center md:py-32">
       <h1 className="text-balance font-semibold text-4xl tracking-tight md:text-6xl">
-        Deploy smarter <span className="text-gradient-brand">with AI</span>.
+        Deploy smarter <span className="text-foreground">with AI</span>.
       </h1>
 
       <p className="mt-6 max-w-2xl text-balance text-lg text-muted-foreground">
@@ -22,7 +22,7 @@ export function Hero() {
       <div className="mt-8 flex flex-col gap-3 sm:flex-row">
         <Button
           asChild
-          className="bg-gradient-brand text-primary-foreground hover:opacity-90"
+          className="bg-foreground text-background hover:bg-foreground/85"
           size="lg"
         >
           <Link href="/analysis">Start Deployment Analysis →</Link>
@@ -35,7 +35,7 @@ export function Hero() {
       <ul className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-muted-foreground text-sm">
         {STATS.map((stat) => (
           <li className="flex items-center gap-2" key={stat}>
-            <span className="size-1 rounded-full bg-brand-from" />
+            <span className="size-1 rounded-full bg-foreground" />
             {stat}
           </li>
         ))}

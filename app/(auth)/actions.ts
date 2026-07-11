@@ -1,90 +1,130 @@
 "use server";
 
-// // import { z } from "zod";
+import { AuthError } from "next-auth";
+import { z } from "zod";
+import {
+  DeployBuddyBackendError,
+  registerToDeployBuddyBackend,
+} from "@/lib/deploybuddy/backend";
+import { signIn } from "./auth";
 
-// // import { createUser, getUser } from "@/lib/db/queries";
-
-// // import { signIn } from "./auth";
-
-// // const authFormSchema = z.object({
-// //   email: z.email(),
-// //   password: z.string().min(6),
-// // });
+const authFormSchema = z.object({
+  email: z.email(),
+  password: z.string().min(8),
+});
 
 export type LoginActionState = {
   status: "idle" | "in_progress" | "success" | "failed" | "invalid_data";
+  message?: string;
 };
 
-export async function register() {
-  return {
-    status: "success",
-  };
+export const login = async (
+  _: LoginActionState,
+  formData: FormData
+): Promise<LoginActionState> => {
+  try {
+    const validatedData = authFormSchema.parse({
+      email: formData.get("email"),
+      password: formData.get("password"),
+    });
+
+    await signIn("credentials", {
+      email: validatedData.email,
+      password: validatedData.password,
+      redirect: false,
+    });
+
+    return { status: "success" };
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      return {
+        status: "invalid_data",
+        message: "Invalid email/password.",
+      };
+    }
+
+    if (error instanceof AuthError) {
+      return {
+        status: "failed",
+        message: "Invalid email/username or password.",
+      };
+    }
+
+    return {
+      status: "failed",
+      message: error instanceof Error ? error.message : "Login failed.",
+    };
+  }
+};
+
+export type RegisterActionState = {
+  status:
+    | "idle"
+    | "in_progress"
+    | "success"
+    | "failed"
+    | "user_exists"
+    | "invalid_data";
+  message?: string;
+};
+
+function makeUsernameFromEmail(email: string) {
+  const prefix = email.split("@")[0] || "user";
+  const safePrefix = prefix.replace(/[^a-zA-Z0-9_]/g, "_").slice(0, 40);
+  return `${safePrefix}_${Math.random().toString(36).slice(2, 8)}`;
 }
 
-// // export const login = async (
-// //   _: LoginActionState,
-// //   formData: FormData
-// // ): Promise<LoginActionState> => {
-// //   try {
-// //     const validatedData = authFormSchema.parse({
-// //       email: formData.get("email"),
-// //       password: formData.get("password"),
-// //     });
+function makeFullNameFromEmail(email: string) {
+  const prefix = email.split("@")[0] || "DeployBuddy User";
+  return prefix
+    .replace(/[._-]+/g, " ")
+    .replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
 
-// //     await signIn("credentials", {
-// //       email: validatedData.email,
-// //       password: validatedData.password,
-// //       redirect: false,
-// //     });
+export const register = async (
+  _: RegisterActionState,
+  formData: FormData
+): Promise<RegisterActionState> => {
+  try {
+    const validatedData = authFormSchema.parse({
+      email: formData.get("email"),
+      password: formData.get("password"),
+    });
 
-// //     return { status: "success" };
-// //   } catch (error) {
-// //     if (error instanceof z.ZodError) {
-// //       return { status: "invalid_data" };
-// //     }
+    await registerToDeployBuddyBackend({
+      fullName: makeFullNameFromEmail(validatedData.email),
+      username: makeUsernameFromEmail(validatedData.email),
+      email: validatedData.email,
+      password: validatedData.password,
+    });
 
-// //     return { status: "failed" };
-// //   }
-// // };
+    await signIn("credentials", {
+      email: validatedData.email,
+      password: validatedData.password,
+      redirect: false,
+    });
 
-// export type RegisterActionState = {
-//   status:
-//     | "idle"
-//     | "in_progress"
-//     | "success"
-//     | "failed"
-//     | "user_exists"
-//     | "invalid_data";
-// };
+    return { status: "success" };
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      return {
+        status: "invalid_data",
+        message:
+          "Password must be at least 8 characters. Backend also requires uppercase letters and numbers.",
+      };
+    }
 
-// export const register = async (
-//   _: RegisterActionState,
-//   formData: FormData
-// ): Promise<RegisterActionState> => {
-//   try {
-//     const validatedData = authFormSchema.parse({
-//       email: formData.get("email"),
-//       password: formData.get("password"),
-//     });
+    if (
+      error instanceof DeployBuddyBackendError &&
+      /already/i.test(error.message)
+    ) {
+      return { status: "user_exists", message: error.message };
+    }
 
-//     const [user] = await getUser(validatedData.email);
+    return {
+      status: "failed",
+      message: error instanceof Error ? error.message : "Registration failed.",
+    };
+  }
+};
 
-//     if (user) {
-//       return { status: "user_exists" } as RegisterActionState;
-//     }
-//     await createUser(validatedData.email, validatedData.password);
-//     await signIn("credentials", {
-//       email: validatedData.email,
-//       password: validatedData.password,
-//       redirect: false,
-//     });
-
-//     return { status: "success" };
-//   } catch (error) {
-//     if (error instanceof z.ZodError) {
-//       return { status: "invalid_data" };
-//     }
-
-//     return { status: "failed" };
-//   }
-// };

@@ -6,10 +6,27 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import "./globals.css";
 import { SessionProvider } from "next-auth/react";
 
+const PUBLIC_BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+
 export const metadata: Metadata = {
-  metadataBase: new URL("https://chat.vercel.ai"),
-  title: "Next.js Chatbot Template",
-  description: "Next.js chatbot template using the AI SDK.",
+  applicationName: "DeployBuddy",
+  title: {
+    default: "DeployBuddy — AI Deployment Assistant",
+    template: "%s | DeployBuddy",
+  },
+  description:
+    "Plan cloud architecture, generate deployment blueprints, and deploy applications with DeployBuddy AI.",
+  icons: {
+    icon: [
+      {
+        url: `${PUBLIC_BASE_PATH}/icon.png?v=3`,
+        type: "image/png",
+        sizes: "any",
+      },
+    ],
+    shortcut: `${PUBLIC_BASE_PATH}/icon.png?v=3`,
+    apple: `${PUBLIC_BASE_PATH}/icon.png?v=3`,
+  },
 };
 
 export const viewport = {
@@ -60,6 +77,12 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <head>
+        <link
+          href={`${PUBLIC_BASE_PATH}/icon.png?v=3`}
+          rel="icon"
+          sizes="any"
+          type="image/png"
+        />
         <script
           // biome-ignore lint/security/noDangerouslySetInnerHtml: "Required"
           dangerouslySetInnerHTML={{

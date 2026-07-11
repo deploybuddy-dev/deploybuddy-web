@@ -18,7 +18,7 @@ export function SubmitButton({
   return (
     <Button
       aria-disabled={pending || isSuccessful}
-      className="relative"
+      className="relative bg-foreground text-background hover:bg-foreground/90"
       disabled={pending || isSuccessful}
       type={pending ? "button" : "submit"}
     >

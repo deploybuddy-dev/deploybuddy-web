@@ -1,8 +1,9 @@
 "use server";
 
-import { getSuggestionsByDocumentId } from "@/lib/db/queries";
+// DeployBuddy: suggestions/document features are not used.
+// Stub to prevent importing from @/lib/db/queries which would
+// crash if POSTGRES_URL is not configured.
 
-export async function getSuggestions({ documentId }: { documentId: string }) {
-  const suggestions = await getSuggestionsByDocumentId({ documentId });
-  return suggestions ?? [];
+export async function getSuggestions({ documentId: _documentId }: { documentId: string }) {
+  return [];
 }

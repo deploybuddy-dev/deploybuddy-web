@@ -33,8 +33,32 @@ import {
 } from "./schema";
 import { generateHashedPassword } from "./utils";
 
-const client = postgres(process.env.POSTGRES_URL ?? "");
-const db = drizzle(client);
+// Lazy DB connection: only connect when a query is actually called.
+// This prevents crashes at module evaluation time when POSTGRES_URL
+// is a placeholder value (DeployBuddy routes data through Go backend).
+let _db: ReturnType<typeof drizzle> | null = null;
+
+function getDb() {
+  if (!_db) {
+    const url = process.env.POSTGRES_URL ?? "";
+    if (!url || url === "****") {
+      throw new ChatbotError(
+        "bad_request:database",
+        "POSTGRES_URL is not configured. DeployBuddy routes data through the Go backend."
+      );
+    }
+    const client = postgres(url);
+    _db = drizzle(client);
+  }
+  return _db;
+}
+
+// Backward-compat alias used by the rest of this file
+const db = new Proxy({} as ReturnType<typeof drizzle>, {
+  get(_target, prop, receiver) {
+    return Reflect.get(getDb(), prop, receiver);
+  },
+});
 
 export async function getUser(email: string): Promise<User[]> {
   try {

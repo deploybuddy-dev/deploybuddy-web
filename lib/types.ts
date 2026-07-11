@@ -40,6 +40,11 @@ export type CustomUIDataTypes = {
   clear: null;
   finish: null;
   "chat-title": string;
+  "pending-deployment": PendingDeployment;
+  "deployment-completed": {
+    ok: boolean;
+    deploymentId?: string;
+  };
 };
 
 export type ChatMessage = UIMessage<
@@ -52,4 +57,15 @@ export type Attachment = {
   name: string;
   url: string;
   contentType: string;
+};
+
+export type PendingDeployment = {
+  blueprintId?: string;
+  blueprintPath?: string;
+  blueprint?: Record<string, unknown>;
+  providers?: string[];
+  repo?: string;
+  project?: string;
+  providerTarget?: string;
+  createdAt?: string;
 };

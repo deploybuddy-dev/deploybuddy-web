@@ -1,13 +1,11 @@
 import { z } from "zod";
 import { auth } from "@/app/(auth)/auth";
-import type { ArtifactKind } from "@/components/chat/artifact";
-import {
-  deleteDocumentsByIdAfterTimestamp,
-  getDocumentsById,
-  saveDocument,
-  updateDocumentContent,
-} from "@/lib/db/queries";
 import { ChatbotError } from "@/lib/errors";
+
+// DeployBuddy: document/artifact management is not a core feature.
+// These stubs keep the UI from crashing while the backend doesn't
+// support document storage. The old code imported directly from
+// @/lib/db/queries which crashed at build time.
 
 const documentSchema = z.object({
   content: z.string(),
@@ -33,19 +31,8 @@ export async function GET(request: Request) {
     return new ChatbotError("unauthorized:document").toResponse();
   }
 
-  const documents = await getDocumentsById({ id });
-
-  const [document] = documents;
-
-  if (!document) {
-    return new ChatbotError("not_found:document").toResponse();
-  }
-
-  if (document.userId !== session.user.id) {
-    return new ChatbotError("forbidden:document").toResponse();
-  }
-
-  return Response.json(documents, { status: 200 });
+  // Return empty documents array — backend doesn't support documents yet
+  return Response.json([], { status: 200 });
 }
 
 export async function POST(request: Request) {
@@ -62,20 +49,18 @@ export async function POST(request: Request) {
   const session = await auth();
 
   if (!session?.user) {
-    return new ChatbotError("not_found:document").toResponse();
+    return new ChatbotError("unauthorized:document").toResponse();
   }
 
   let content: string;
   let title: string;
-  let kind: ArtifactKind;
-  let isManualEdit: boolean | undefined;
+  let kind: string;
 
   try {
     const parsed = documentSchema.parse(await request.json());
     content = parsed.content;
     title = parsed.title;
     kind = parsed.kind;
-    isManualEdit = parsed.isManualEdit;
   } catch {
     return new ChatbotError(
       "bad_request:api",
@@ -83,48 +68,22 @@ export async function POST(request: Request) {
     ).toResponse();
   }
 
-  const documents = await getDocumentsById({ id });
-
-  if (documents.length > 0) {
-    const [doc] = documents;
-
-    if (doc.userId !== session.user.id) {
-      return new ChatbotError("forbidden:document").toResponse();
-    }
-  }
-
-  if (isManualEdit && documents.length > 0) {
-    const result = await updateDocumentContent({ id, content });
-    return Response.json(result, { status: 200 });
-  }
-
-  const document = await saveDocument({
-    id,
-    content,
-    title,
-    kind,
-    userId: session.user.id,
-  });
-
-  return Response.json(document, { status: 200 });
+  // Stub: return a fake document record
+  const now = new Date().toISOString();
+  return Response.json(
+    [{ id, title, kind, content, userId: session.user.id, createdAt: now }],
+    { status: 200 }
+  );
 }
 
 export async function DELETE(request: Request) {
   const { searchParams } = new URL(request.url);
   const id = searchParams.get("id");
-  const timestamp = searchParams.get("timestamp");
 
   if (!id) {
     return new ChatbotError(
       "bad_request:api",
       "Parameter id is required."
-    ).toResponse();
-  }
-
-  if (!timestamp) {
-    return new ChatbotError(
-      "bad_request:api",
-      "Parameter timestamp is required."
     ).toResponse();
   }
 
@@ -134,27 +93,5 @@ export async function DELETE(request: Request) {
     return new ChatbotError("unauthorized:document").toResponse();
   }
 
-  const documents = await getDocumentsById({ id });
-
-  const [document] = documents;
-
-  if (document.userId !== session.user.id) {
-    return new ChatbotError("forbidden:document").toResponse();
-  }
-
-  const parsedTimestamp = new Date(timestamp);
-
-  if (Number.isNaN(parsedTimestamp.getTime())) {
-    return new ChatbotError(
-      "bad_request:api",
-      "Invalid timestamp."
-    ).toResponse();
-  }
-
-  const documentsDeleted = await deleteDocumentsByIdAfterTimestamp({
-    id,
-    timestamp: parsedTimestamp,
-  });
-
-  return Response.json(documentsDeleted, { status: 200 });
+  return Response.json([], { status: 200 });
 }
