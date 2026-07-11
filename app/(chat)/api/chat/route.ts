@@ -1287,15 +1287,37 @@ function formatDeploymentResult(payload: unknown, dryRun?: boolean) {
 
 function formatDeploymentError(error: unknown) {
   if (error instanceof DeployBuddyBackendError) {
+    const payload = isObjectRecord(error.payload) ? error.payload : {};
+    const data = extractResponseData<Record<string, unknown>>(payload);
+    const deployer = isObjectRecord(data.deployer) ? data.deployer : {};
+    const recovery = isObjectRecord(data.recovery) ? data.recovery : {};
+    const statusCode =
+      typeof deployer.statusCode === "number" ? deployer.statusCode : undefined;
+    const attempts =
+      typeof deployer.attempts === "number" ? deployer.attempts : undefined;
+    const advice =
+      typeof recovery.advice === "string" ? recovery.advice : undefined;
+    const action =
+      typeof recovery.action === "string" ? recovery.action : undefined;
+    const retryable = recovery.retryable === true;
+
     return [
       "Deployment failed to be processed by backend/deployer.",
       "",
       `Error: ${error.message}`,
+      statusCode ? `HTTP status: \`${statusCode}\`` : undefined,
+      attempts && attempts > 1
+        ? `Automatic attempts: \`${attempts}\``
+        : undefined,
       "",
-      "Detail:",
-      "```json",
-      safeJson(error.payload),
-      "```",
+      advice ? "## Recovery advice" : undefined,
+      advice,
+      retryable
+        ? "Your Blueprint, API key form, and environment configuration have been preserved. You can send `deploy now` again after the Deployer service is available."
+        : undefined,
+      action === "review_ai_proposal"
+        ? "Review and confirm the proposed change before retrying the deployment."
+        : undefined,
     ].join("\n");
   }
 
