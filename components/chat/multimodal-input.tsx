@@ -532,6 +532,8 @@ function PureMultimodalInput({
   const router = useRouter();
   const { setTheme, resolvedTheme } = useTheme();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const imagePicker = useRef<HTMLInputElement>(null);
+  const [uploadingImage, setUploadingImage] = useState(false);
   const environmentFileInputRef = useRef<HTMLInputElement>(null);
   const { width } = useWindowSize();
   const hasAutoFocused = useRef(false);
@@ -1241,6 +1243,37 @@ function PureMultimodalInput({
         <PromptInputFooter className="px-3 pb-3">
           <PromptInputTools>
             <ModeSelectorCompact />
+            {currentMode === "chat" && (
+              <>
+                <input ref={imagePicker} hidden type="file" accept="image/png,image/jpeg"
+                  aria-label="Image attachment" onChange={async (event) => {
+                    const file = event.target.files?.[0];
+                    event.target.value = "";
+                    if (!file) return;
+                    if (file.size > 5 * 1024 * 1024) {
+                      toast.error("Choose an image smaller than 5 MB.");
+                      return;
+                    }
+                    setUploadingImage(true);
+                    try {
+                      const data = new FormData();
+                      data.append("file", file);
+                      const response = await fetch((process.env.NEXT_PUBLIC_BASE_PATH ?? "") + "/api/files/upload", { method: "POST", body: data });
+                      const result = await response.json();
+                      if (!response.ok) throw new Error(result.error ?? "Image upload failed");
+                      setInput((previous) => (previous.trimEnd() + " [" + result.pathname.replace(/[^a-zA-Z0-9._-]/g, "_") + "](" + result.url + ")").trimStart());
+                    } catch (error) {
+                      toast.error(error instanceof Error ? error.message : "Image upload failed");
+                    } finally {
+                      setUploadingImage(false);
+                    }
+                  }} />
+                <Button aria-label="Attach image" title="Attach image" size="icon" variant="ghost"
+                  disabled={uploadingImage} onClick={() => imagePicker.current?.click()} type="button">
+                  <FileUpIcon className="size-4" />
+                </Button>
+              </>
+            )}
           </PromptInputTools>
 
           {status === "submitted" ? (
@@ -1254,7 +1287,7 @@ function PureMultimodalInput({
                   : "bg-muted text-muted-foreground/25 cursor-not-allowed"
               )}
               data-testid="send-button"
-              disabled={!input.trim()}
+              disabled={!input.trim() || uploadingImage}
               status={status}
               variant="secondary"
             >

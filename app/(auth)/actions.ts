@@ -91,6 +91,10 @@ export const register = async (
       password: formData.get("password"),
     });
 
+    if (!/[A-Z]/.test(validatedData.password) || !/[0-9]/.test(validatedData.password)) {
+      return { status: "invalid_data", message: "Include an uppercase letter and a number in your password." };
+    }
+
     await registerToDeployBuddyBackend({
       fullName: makeFullNameFromEmail(validatedData.email),
       username: makeUsernameFromEmail(validatedData.email),
@@ -118,7 +122,7 @@ export const register = async (
       error instanceof DeployBuddyBackendError &&
       /already/i.test(error.message)
     ) {
-      return { status: "user_exists", message: error.message };
+      return { status: "user_exists", message: "This email is already registered. Sign in to continue." };
     }
 
     return {
