@@ -844,7 +844,7 @@ function PureMultimodalInput({
         apiKeysJson,
         deploymentProviders
       );
-      if (missingCredentials.length > 0) {
+      if (!dryRun && missingCredentials.length > 0) {
         toast.error(`Complete the required credentials: ${missingCredentials.join(", ")}.`);
         setIsConfigOpen(true);
         return;
@@ -1116,6 +1116,11 @@ function PureMultimodalInput({
                     </div>
                     {pendingDeployment ? (
                       <>
+                        {dryRun ? (
+                          <p className="text-muted-foreground sm:col-span-2">
+                            Dry run validates the Blueprint without provider credentials.
+                          </p>
+                        ) : (
                         <div className="space-y-1.5 sm:col-span-2">
                           <label className="text-muted-foreground">Provider Credentials</label>
                           <ProviderCredentialsForm
@@ -1124,6 +1129,7 @@ function PureMultimodalInput({
                             value={apiKeysJson}
                           />
                         </div>
+                        )}
                         <div className="space-y-1.5 sm:col-span-2">
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <label className="text-muted-foreground">Environment Variables</label>
@@ -1184,7 +1190,7 @@ function PureMultimodalInput({
                       </>
                     ) : (
                       <div className="rounded-xl border border-border/50 bg-muted/30 p-3 text-[11px] text-muted-foreground sm:col-span-2">
-                        The first step only creates a blueprint. Once the blueprint appears in the chat, this panel will ask for provider API keys and optional env before deploying.
+                        Review the Blueprint before proceeding. Provider API keys are required for a live deployment.
                       </div>
                     )}
                     <div className="space-y-1.5 sm:col-span-2">

@@ -1386,10 +1386,10 @@ async function runPendingDeployment({
     const requiredProviders = shapedProviders.length
       ? shapedProviders
       : deploymentProviders;
-    const apiKeys = parseRequiredApiKeys(
-      requestBody.apiKeysJson,
-      requiredProviders
-    );
+    const dryRun = requestBody.dryRun ?? true;
+    const apiKeys = dryRun
+      ? {}
+      : parseRequiredApiKeys(requestBody.apiKeysJson, requiredProviders);
     const environmentVariables = parseEnvironmentVariables(
       requestBody.environmentVariablesJson
     );
