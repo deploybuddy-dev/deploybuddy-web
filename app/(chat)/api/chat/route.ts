@@ -84,6 +84,21 @@ function extractRepoUrl(text: string) {
   return match?.[0]?.replace(/[.,;]+$/, "");
 }
 
+function isRepositoryUrl(value: string) {
+  if (/[\s\\]/.test(value) || !/^https?:\/\//i.test(value)) {
+    return false;
+  }
+  const url = URL.parse(value);
+  return Boolean(
+    url?.hostname &&
+      !url.username &&
+      !url.password &&
+      !url.search &&
+      !url.hash &&
+      url.pathname.split("/").filter(Boolean).length >= 2
+  );
+}
+
 function isDeployNowIntent(text: string) {
   const normalized = text
     .trim()
@@ -1481,11 +1496,24 @@ export async function POST(request: Request) {
 
   const userText = getTextFromMessage(message as UIMessage);
   const effectiveRequestBody = applyInlineConfiguration(requestBody, userText);
+  const repo = effectiveRequestBody.repo?.trim() || extractRepoUrl(userText);
   const configuredPrompt = buildConfiguredPrompt(userText, effectiveRequestBody);
   const title = titleFromText(userText);
 
   try {
     await ensureBackendChat({ chatId: id, token, title });
+
+    if (
+      repo &&
+      !effectiveRequestBody.pendingDeployment &&
+      (effectiveRequestBody.mode === "recommender" || effectiveRequestBody.mode === "deploying") &&
+      !isRepositoryUrl(repo)
+    ) {
+      return makeStream(
+        "Enter the complete repository URL in the Repository URL field. Example: https://github.com/owner/repo",
+        title
+      );
+    }
 
     if (isDeployNowIntent(userText)) {
       if (effectiveRequestBody.pendingDeployment) {
@@ -1565,7 +1593,7 @@ export async function POST(request: Request) {
           content: userText,
           prompt: configuredPrompt,
           mode: resolveBackendMode(effectiveRequestBody.mode),
-          repo: effectiveRequestBody.repo || extractRepoUrl(userText),
+          repo,
           useGroq: true,
           budget: effectiveRequestBody.budget,
           ccu: effectiveRequestBody.ccu,
