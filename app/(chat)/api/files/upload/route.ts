@@ -54,8 +54,8 @@ export async function POST(request: Request) {
     try {
       const directory = process.env.DEPLOYBUDDY_UPLOAD_DIR;
       if (directory) {
-        const png = fileBuffer.length >= 8 && Buffer.from(fileBuffer, 0, 8).equals(Buffer.from("89504e470d0a1a0a", "hex"));
-        const jpeg = fileBuffer.length >= 3 && Buffer.from(fileBuffer, 0, 3).equals(Buffer.from("ffd8ff", "hex"));
+        const png = fileBuffer.byteLength >= 8 && Buffer.from(fileBuffer, 0, 8).equals(Buffer.from("89504e470d0a1a0a", "hex"));
+        const jpeg = fileBuffer.byteLength >= 3 && Buffer.from(fileBuffer, 0, 3).equals(Buffer.from("ffd8ff", "hex"));
         if (file.type === "image/png" ? !png : !jpeg) {
           return NextResponse.json({ error: "Image content does not match the file type" }, { status: 400 });
         }
@@ -63,7 +63,7 @@ export async function POST(request: Request) {
         await mkdir(owner, { recursive: true, mode: 0o700 });
         const id = randomUUID() + (png ? ".png" : ".jpg");
         await writeFile(join(owner, id), Buffer.from(fileBuffer), { flag: "wx", mode: 0o600 });
-        const url = (process.env.NEXT_PUBLIC_BASE_PATH ?? "") + "/api/files/upload?id=" + id;
+        const url = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/api/files/upload?id=${id}`;
         return NextResponse.json({ url, pathname: safeName, contentType: file.type });
       }
       const data = await put(`${safeName}`, fileBuffer, {

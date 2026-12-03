@@ -534,6 +534,7 @@ function PureMultimodalInput({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const imagePicker = useRef<HTMLInputElement>(null);
   const [uploadingImage, setUploadingImage] = useState(false);
+  const [attachedImage, setAttachedImage] = useState<{ name: string; url: string } | null>(null);
   const environmentFileInputRef = useRef<HTMLInputElement>(null);
   const { width } = useWindowSize();
   const hasAutoFocused = useRef(false);
@@ -858,6 +859,10 @@ function PureMultimodalInput({
 
     window.history.pushState({}, "", `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/chat/${chatId}`);
     const visibleMessageText = buildVisibleMessageText();
+    const attachment = currentMode === "chat" ? attachedImage : null;
+    const messageText = attachment
+      ? `${visibleMessageText}\n\n[${attachment.name}](${attachment.url})`
+      : visibleMessageText;
     const requestBodySnapshot = {
       mode: currentMode,
       deploymentAction,
@@ -881,11 +886,12 @@ function PureMultimodalInput({
       parts: [
         {
           type: "text",
-          text: visibleMessageText,
+          text: messageText,
         },
       ],
     }, { body: requestBodySnapshot });
 
+    setAttachedImage(null);
     setLocalStorageInput("");
     setInput("");
     if (currentMode === "recommender" || deploymentAction === "deploy") {
@@ -903,6 +909,7 @@ function PureMultimodalInput({
   }, [
     chatId,
     buildVisibleMessageText,
+    attachedImage,
     currentMode,
     repoUrl,
     region,
@@ -970,7 +977,7 @@ function PureMultimodalInput({
             }
             return;
           }
-          if (!input.trim()) {
+          if (uploadingImage || (!input.trim() && !(currentMode === "chat" && attachedImage))) {
             return;
           }
           if (status === "ready" || status === "error") {
@@ -1240,6 +1247,17 @@ function PureMultimodalInput({
           ref={textareaRef}
           value={input}
         />
+        {currentMode === "chat" && attachedImage && (
+          <div className="mx-4 mb-2 flex items-center gap-2 text-xs">
+            <a className="truncate underline" href={attachedImage.url} target="_blank" rel="noreferrer">
+              {attachedImage.name}
+            </a>
+            <Button type="button" variant="ghost" size="icon" aria-label="Remove image"
+              onClick={() => setAttachedImage(null)}>
+              <XIcon className="size-3" />
+            </Button>
+          </div>
+        )}
         <PromptInputFooter className="px-3 pb-3">
           <PromptInputTools>
             <ModeSelectorCompact />
@@ -1261,7 +1279,7 @@ function PureMultimodalInput({
                       const response = await fetch((process.env.NEXT_PUBLIC_BASE_PATH ?? "") + "/api/files/upload", { method: "POST", body: data });
                       const result = await response.json();
                       if (!response.ok) throw new Error(result.error ?? "Image upload failed");
-                      setInput((previous) => (previous.trimEnd() + " [" + result.pathname.replace(/[^a-zA-Z0-9._-]/g, "_") + "](" + result.url + ")").trimStart());
+                      setAttachedImage({ name: result.pathname, url: result.url });
                     } catch (error) {
                       toast.error(error instanceof Error ? error.message : "Image upload failed");
                     } finally {
@@ -1282,12 +1300,12 @@ function PureMultimodalInput({
             <PromptInputSubmit
               className={cn(
                 "h-7 w-7 rounded-xl transition-all duration-200",
-                input.trim()
+                (input.trim() || (currentMode === "chat" && attachedImage))
                   ? "bg-foreground text-background hover:opacity-85 active:scale-95"
                   : "bg-muted text-muted-foreground/25 cursor-not-allowed"
               )}
               data-testid="send-button"
-              disabled={!input.trim() || uploadingImage}
+              disabled={uploadingImage || (!input.trim() && !(currentMode === "chat" && attachedImage))}
               status={status}
               variant="secondary"
             >
